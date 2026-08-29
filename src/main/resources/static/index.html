@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Manager — Card Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wood-dark:#3E2A1B;
+    --wood:#6B4226;
+    --wood-light:#8C5A34;
+    --manila:#D8C9A3;
+    --manila-dark:#C6B48A;
+    --card:#FBF6E9;
+    --card-edge:#EFE6CE;
+    --ink:#2C3B2D;
+    --ink-soft:#5B6B5C;
+    --stamp:#A63D2F;
+    --stamp-soft:#c96652;
+    --line:#C9B98F;
+    --focus:#2f6f6b;
+  }
+
+  *{box-sizing:border-box;}
+  html{-webkit-font-smoothing:antialiased;}
+  body{
+    margin:0;
+    background:var(--manila);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(0,0,0,0.05) 1px, transparent 0);
+    background-size:22px 22px;
+    color:var(--ink);
+    font-family:'Lora', serif;
+    min-height:100vh;
+  }
+
+  a{color:inherit;}
+
+  /* ---------- Drawer front / header ---------- */
+  .drawer-front{
+    background:linear-gradient(180deg, var(--wood-light), var(--wood) 40%, var(--wood-dark));
+    padding:2.2rem 1.5rem 2.6rem;
+    text-align:center;
+    box-shadow:0 6px 14px rgba(0,0,0,0.35) inset, 0 4px 10px rgba(0,0,0,0.25);
+    position:relative;
+  }
+  .drawer-front::after{
+    content:"";
+    position:absolute;
+    left:50%; bottom:-14px; transform:translateX(-50%);
+    width:64px; height:26px;
+    background:radial-gradient(ellipse at center, #2a1c11 0%, #4a2e1a 60%, transparent 70%);
+    border-radius:50%;
+    opacity:0.55;
+  }
+  .drawer-front .pull{
+    width:70px; height:14px;
+    margin:0 auto 1rem;
+    background:linear-gradient(180deg,#e8d9a8,#b89a5b);
+    border-radius:8px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.4);
+  }
+  .drawer-label{
+    display:inline-block;
+    background:var(--card);
+    color:var(--ink);
+    font-family:'Special Elite', monospace;
+    padding:0.6rem 1.4rem;
+    font-size:0.82rem;
+    letter-spacing:0.12em;
+    border:1px solid var(--card-edge);
+    box-shadow:0 3px 6px rgba(0,0,0,0.3);
+    transform:rotate(-1deg);
+  }
+  h1{
+    font-family:'Special Elite', monospace;
+    color:#F3E9CC;
+    font-size:clamp(1.4rem, 4vw, 2.1rem);
+    letter-spacing:0.06em;
+    margin:1rem 0 0.3rem;
+    text-shadow:0 2px 3px rgba(0,0,0,0.4);
+  }
+  .subtitle{
+    color:#D9C69B;
+    font-size:0.9rem;
+    font-style:italic;
+    margin:0;
+  }
+
+  /* ---------- Control strip ---------- */
+  .controls{
+    max-width:1000px;
+    margin:-1.4rem auto 0;
+    padding:0 1.2rem;
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.7rem;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .tabs{
+    display:flex;
+    gap:0.3rem;
+  }
+  .tab{
+    font-family:'Special Elite', monospace;
+    font-size:0.75rem;
+    letter-spacing:0.06em;
+    background:var(--card);
+    border:1px solid var(--card-edge);
+    border-bottom:none;
+    padding:0.55rem 1rem 0.45rem;
+    border-radius:5px 5px 0 0;
+    cursor:pointer;
+    color:var(--ink-soft);
+    box-shadow:0 -2px 4px rgba(0,0,0,0.06) inset;
+    transform:translateY(4px);
+    transition:transform 0.15s ease, color 0.15s ease;
+  }
+  .tab:hover{ color:var(--ink); }
+  .tab.active{
+    color:var(--stamp);
+    transform:translateY(0);
+    box-shadow:0 -3px 6px rgba(0,0,0,0.12) inset, 0 -2px 5px rgba(0,0,0,0.12);
+  }
+  .tab:focus-visible, .lookup input:focus-visible, .card-btn:focus-visible, .newcard:focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:2px;
+  }
+  .lookup{
+    display:flex;
+    align-items:center;
+    background:var(--card);
+    border:1px solid var(--card-edge);
+    border-radius:4px;
+    padding:0.4rem 0.7rem;
+    box-shadow:0 2px 4px rgba(0,0,0,0.12);
+  }
+  .lookup label{
+    font-family:'Special Elite', monospace;
+    font-size:0.7rem;
+    color:var(--ink-soft);
+    margin-right:0.5rem;
+    white-space:nowrap;
+  }
+  .lookup input{
+    border:none;
+    background:transparent;
+    font-family:'Lora', serif;
+    font-size:0.9rem;
+    color:var(--ink);
+    width:150px;
+  }
+  .lookup input:focus{ outline:none; }
+
+  /* ---------- Main catalog area ---------- */
+  main{
+    max-width:1000px;
+    margin:0 auto;
+    padding:1.6rem 1.2rem 4rem;
+  }
+  .status-line{
+    font-family:'Special Elite', monospace;
+    font-size:0.72rem;
+    color:var(--ink-soft);
+    margin:0 0 1rem 0.2rem;
+    letter-spacing:0.03em;
+    min-height:1em;
+  }
+  .status-line.error{ color:var(--stamp); }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));
+    gap:1.1rem;
+  }
+
+  /* ---------- Index card ---------- */
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-edge);
+    border-radius:3px;
+    padding:1rem 1.1rem 1.1rem;
+    position:relative;
+    box-shadow:0 3px 8px rgba(0,0,0,0.18);
+    min-height:150px;
+    display:flex;
+    flex-direction:column;
+    animation:file-in 0.35s ease both;
+  }
+  @keyframes file-in{
+    from{ opacity:0; transform:translateY(10px) rotate(-1deg); }
+    to{ opacity:1; transform:translateY(0) rotate(0); }
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:10px; left:10px;
+    width:9px; height:9px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #fff, var(--manila-dark) 70%);
+    box-shadow:0 1px 2px rgba(0,0,0,0.4) inset, 0 1px 1px rgba(255,255,255,0.6);
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:0.5rem;
+    padding-left:1.1rem;
+    border-bottom:1px dashed var(--line);
+    padding-bottom:0.5rem;
+    margin-bottom:0.55rem;
+  }
+  .card-title{
+    font-family:'Special Elite', monospace;
+    font-size:0.98rem;
+    line-height:1.35;
+    color:var(--ink);
+    word-break:break-word;
+  }
+  .card-desc{
+    font-size:0.9rem;
+    color:var(--ink-soft);
+    line-height:1.5;
+    flex:1;
+    padding-left:1.1rem;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .card-footer{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding-left:1.1rem;
+    margin-top:0.7rem;
+    gap:0.5rem;
+  }
+  .due{
+    font-family:'Special Elite', monospace;
+    font-size:0.68rem;
+    color:var(--ink-soft);
+    letter-spacing:0.03em;
+  }
+  .card-actions{
+    display:flex;
+    gap:0.4rem;
+  }
+  .card-btn{
+    font-family:'Special Elite', monospace;
+    font-size:0.68rem;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    padding:0.28rem 0.55rem;
+    border-radius:3px;
+    cursor:pointer;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  .card-btn:hover{ background:var(--manila); color:var(--ink); }
+  .card-btn.danger:hover{ background:var(--stamp); color:#fff; border-color:var(--stamp); }
+  .card-btn.done:hover{ background:var(--focus); color:#fff; border-color:var(--focus); }
+
+  /* Stamp for completed tasks */
+  .stamp{
+    position:absolute;
+    top:38%;
+    right:0.8rem;
+    font-family:'Special Elite', monospace;
+    font-size:1.1rem;
+    letter-spacing:0.05em;
+    color:var(--stamp);
+    border:3px solid var(--stamp);
+    padding:0.15rem 0.5rem;
+    border-radius:4px;
+    transform:rotate(-11deg);
+    opacity:0.85;
+    mix-blend-mode:multiply;
+    pointer-events:none;
+    animation:stamp-in 0.25s ease-out both;
+  }
+  @keyframes stamp-in{
+    from{ opacity:0; transform:rotate(-11deg) scale(1.6); }
+    to{ opacity:0.85; transform:rotate(-11deg) scale(1); }
+  }
+  .card.is-done .card-title, .card.is-done .card-desc{
+    opacity:0.55;
+  }
+
+  /* ---------- New card (blank / form) ---------- */
+  .newcard{
+    border:2px dashed var(--line);
+    background:rgba(251,246,233,0.35);
+    border-radius:3px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:150px;
+    cursor:pointer;
+    font-family:'Special Elite', monospace;
+    color:var(--ink-soft);
+    font-size:0.85rem;
+    text-align:center;
+    padding:1rem;
+    transition:background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .newcard:hover{ background:rgba(251,246,233,0.6); color:var(--ink); border-color:var(--wood-light); }
+  .newcard .plus{ font-size:1.6rem; display:block; margin-bottom:0.3rem; }
+
+  .form-card{
+    background:var(--card);
+    border:1px solid var(--card-edge);
+    border-radius:3px;
+    padding:1rem 1.1rem;
+    box-shadow:0 3px 8px rgba(0,0,0,0.18);
+    display:flex;
+    flex-direction:column;
+    gap:0.55rem;
+  }
+  .form-card .field-label{
+    font-family:'Special Elite', monospace;
+    font-size:0.65rem;
+    color:var(--ink-soft);
+    letter-spacing:0.05em;
+  }
+  .form-card input, .form-card textarea{
+    font-family:'Lora', serif;
+    font-size:0.9rem;
+    border:none;
+    border-bottom:1px dashed var(--line);
+    background:transparent;
+    padding:0.3rem 0.1rem;
+    color:var(--ink);
+    resize:vertical;
+  }
+  .form-card input:focus, .form-card textarea:focus{ outline:none; border-bottom-color:var(--wood); }
+  .form-card textarea{ min-height:52px; font-family:'Lora', serif; }
+  .form-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:0.5rem;
+    margin-top:0.3rem;
+  }
+  .btn-primary, .btn-secondary{
+    font-family:'Special Elite', monospace;
+    font-size:0.72rem;
+    padding:0.4rem 0.85rem;
+    border-radius:3px;
+    cursor:pointer;
+    letter-spacing:0.03em;
+  }
+  .btn-primary{
+    background:var(--wood);
+    color:#F3E9CC;
+    border:1px solid var(--wood-dark);
+  }
+  .btn-primary:hover{ background:var(--wood-dark); }
+  .btn-secondary{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+  }
+  .btn-secondary:hover{ color:var(--ink); background:var(--manila); }
+
+  .empty-msg{
+    grid-column:1/-1;
+    text-align:center;
+    font-family:'Special Elite', monospace;
+    color:var(--ink-soft);
+    padding:2.5rem 1rem;
+    font-size:0.9rem;
+  }
+
+  footer{
+    text-align:center;
+    font-family:'Special Elite', monospace;
+    font-size:0.68rem;
+    color:var(--wood);
+    opacity:0.6;
+    padding:1rem 0 2rem;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="drawer-front">
+  <div class="pull"></div>
+  <span class="drawer-label">CATALOG NO. 001</span>
+  <h1>Task Manager</h1>
+  <p class="subtitle">every task, filed and accounted for</p>
+</div>
+
+<div class="controls">
+  <div class="tabs" role="tablist" aria-label="Filter tasks">
+    <button class="tab active" data-filter="all" role="tab" aria-selected="true">ALL</button>
+    <button class="tab" data-filter="pending" role="tab" aria-selected="false">PENDING</button>
+    <button class="tab" data-filter="completed" role="tab" aria-selected="false">FILED / DONE</button>
+  </div>
+  <div class="lookup">
+    <label for="search">LOOKUP</label>
+    <input type="text" id="search" placeholder="search title…">
+  </div>
+</div>
+
+<main>
+  <p class="status-line" id="statusLine"></p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>DRAWER SLIDES ON SPRING BOOT · H2 IN-MEMORY INDEX</footer>
+
+<script>
+const API = '/api/tasks';
+const grid = document.getElementById('grid');
+const statusLine = document.getElementById('statusLine');
+const searchInput = document.getElementById('search');
+const tabs = document.querySelectorAll('.tab');
+
+let currentFilter = 'all';
+let currentSearch = '';
+let editingId = null; // when set, the open form edits this task instead of creating one
+
+function setStatus(msg, isError){
+  statusLine.textContent = msg || '';
+  statusLine.classList.toggle('error', !!isError);
+}
+
+function fmtDate(d){
+  if(!d) return 'no due date';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  return div.innerHTML;
+}
+
+async function fetchTasks(){
+  setStatus('opening drawer…');
+  try{
+    let url = API;
+    const params = new URLSearchParams();
+    if(currentFilter === 'pending') params.set('completed', 'false');
+    if(currentFilter === 'completed') params.set('completed', 'true');
+    if(currentSearch) params.set('search', currentSearch);
+    if([...params].length) url += '?' + params.toString();
+
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('Could not read the catalog (status ' + res.status + ')');
+    const tasks = await res.json();
+    renderTasks(tasks);
+    setStatus(tasks.length + ' card' + (tasks.length === 1 ? '' : 's') + ' in view');
+  }catch(err){
+    setStatus(err.message, true);
+    grid.innerHTML = '';
+  }
+}
+
+function renderTasks(tasks){
+  grid.innerHTML = '';
+
+  const blank = document.createElement('div');
+  blank.className = 'newcard';
+  blank.tabIndex = 0;
+  blank.innerHTML = '<span><span class="plus">+</span>File a new card</span>';
+  blank.addEventListener('click', () => openForm());
+  blank.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openForm(); } });
+  grid.appendChild(blank);
+
+  if(tasks.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty-msg';
+    empty.style.gridColumn = 'unset';
+    empty.textContent = 'Nothing filed here yet.';
+    grid.appendChild(empty);
+  }
+
+  tasks.forEach(task => {
+    const card = document.createElement('div');
+    card.className = 'card' + (task.completed ? ' is-done' : '');
+
+    card.innerHTML = `
+      ${task.completed ? '<div class="stamp">DONE</div>' : ''}
+      <div class="card-top">
+        <div class="card-title">${escapeHtml(task.title)}</div>
+      </div>
+      <div class="card-desc">${escapeHtml(task.description || '—')}</div>
+      <div class="card-footer">
+        <span class="due">DUE ${fmtDate(task.dueDate).toUpperCase()}</span>
+        <div class="card-actions">
+          ${!task.completed ? '<button class="card-btn done" data-action="complete">✓ done</button>' : ''}
+          <button class="card-btn" data-action="edit">edit</button>
+          <button class="card-btn danger" data-action="delete">delete</button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector('[data-action="complete"]')?.addEventListener('click', () => completeTask(task.id));
+    card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteTask(task.id));
+    card.querySelector('[data-action="edit"]').addEventListener('click', () => openForm(task));
+
+    grid.appendChild(card);
+  });
+}
+
+function openForm(task){
+  editingId = task ? task.id : null;
+  const blank = document.querySelector('.newcard');
+  if(!blank) return;
+
+  const form = document.createElement('div');
+  form.className = 'form-card';
+  form.innerHTML = `
+    <div>
+      <div class="field-label">TITLE</div>
+      <input type="text" id="f-title" value="${task ? escapeHtml(task.title) : ''}" placeholder="e.g. Learn Spring Security" required>
+    </div>
+    <div>
+      <div class="field-label">DESCRIPTION</div>
+      <textarea id="f-desc" placeholder="details…">${task ? escapeHtml(task.description || '') : ''}</textarea>
+    </div>
+    <div>
+      <div class="field-label">DUE DATE</div>
+      <input type="date" id="f-due" value="${task && task.dueDate ? task.dueDate : ''}">
+    </div>
+    <div class="form-actions">
+      <button class="btn-secondary" id="f-cancel">cancel</button>
+      <button class="btn-primary" id="f-save">${task ? 'update card' : 'file card'}</button>
+    </div>
+  `;
+  blank.replaceWith(form);
+
+  form.querySelector('#f-cancel').addEventListener('click', () => fetchTasks());
+  form.querySelector('#f-save').addEventListener('click', () => saveTask(task));
+  form.querySelector('#f-title').focus();
+}
+
+async function saveTask(existingTask){
+  const title = document.getElementById('f-title').value.trim();
+  const description = document.getElementById('f-desc').value.trim();
+  const dueDate = document.getElementById('f-due').value || null;
+
+  if(!title){
+    setStatus('a card needs a title before it can be filed', true);
+    return;
+  }
+
+  const payload = {
+    title,
+    description,
+    dueDate,
+    completed: existingTask ? existingTask.completed : false
+  };
+
+  try{
+    const url = existingTask ? `${API}/${existingTask.id}` : API;
+    const method = existingTask ? 'PUT' : 'POST';
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok){
+      const errBody = await res.json().catch(() => ({}));
+      const msg = errBody.errors ? Object.values(errBody.errors).join(', ') : (errBody.error || 'Could not save the card');
+      throw new Error(msg);
+    }
+    editingId = null;
+    fetchTasks();
+  }catch(err){
+    setStatus(err.message, true);
+  }
+}
+
+async function completeTask(id){
+  try{
+    const res = await fetch(`${API}/${id}/complete`, { method: 'PATCH' });
+    if(!res.ok) throw new Error('Could not stamp this card as done');
+    fetchTasks();
+  }catch(err){
+    setStatus(err.message, true);
+  }
+}
+
+async function deleteTask(id){
+  try{
+    const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+    if(!res.ok && res.status !== 204) throw new Error('Could not remove this card');
+    fetchTasks();
+  }catch(err){
+    setStatus(err.message, true);
+  }
+}
+
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    currentFilter = tab.dataset.filter;
+    fetchTasks();
+  });
+});
+
+let searchDebounce;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    currentSearch = searchInput.value.trim();
+    fetchTasks();
+  }, 300);
+});
+
+fetchTasks();
+</script>
+
+</body>
+</html>

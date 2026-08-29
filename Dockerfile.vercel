@@ -1,0 +1,17 @@
+# Multi-stage build: compiles the Spring Boot jar, then runs it in a small JRE image.
+# Vercel builds this automatically when you run `vercel deploy` (file must be named Dockerfile.vercel).
+
+# ---- Stage 1: Build the jar with Maven ----
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
+
+# ---- Stage 2: Run the jar with just a JRE (smaller, faster image) ----
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+
+# Vercel sets $PORT at runtime; application.properties reads it via server.port=${PORT:8080}
+CMD ["java", "-jar", "app.jar"]
